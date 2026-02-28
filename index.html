@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Life Game 5.0 Space Ultimate</title>
+
+<style>
+body{
+font-family:'Segoe UI',sans-serif;
+background:radial-gradient(circle at bottom,#0d1b2a,#000814);
+color:white;
+text-align:center;direction:rtl;margin:0;padding:20px;overflow-x:hidden;
+}
+body::before{
+content:"";position:fixed;top:0;left:0;width:100%;height:100%;
+background:url("https://www.transparenttextures.com/patterns/stardust.png");
+opacity:0.4;animation:moveStars 60s linear infinite;z-index:-1;
+}
+@keyframes moveStars{from{background-position:0 0;}to{background-position:1000px 1000px;}}
+.container{max-width:1000px;margin:auto;}
+.card{background:rgba(0,0,0,0.6);border:1px solid rgba(0,255,255,0.3);padding:15px;margin:12px;border-radius:15px;box-shadow:0 0 15px rgba(0,255,255,0.3);transition:0.3s;}
+.card:hover{transform:translateY(-6px);box-shadow:0 0 25px rgba(0,255,255,0.8);}
+button{padding:10px 16px;margin:4px;border:none;border-radius:10px;cursor:pointer;font-weight:bold;background:linear-gradient(45deg,#00f5ff,#00ffae);color:#000;box-shadow:0 4px 15px rgba(0,255,255,0.6);transition:0.2s;}
+button:hover{transform:scale(1.1);box-shadow:0 0 20px #00ffff;}
+button:active{transform:scale(0.9);box-shadow:0 0 5px #00ffff;}
+.progress{background:rgba(255,255,255,0.1);height:15px;border-radius:10px;overflow:hidden;margin-top:5px;}
+.bar{height:100%;background:linear-gradient(90deg,#00ffea,#3a86ff);box-shadow:0 0 10px #00ffff;width:0%;transition:0.4s;}
+input{padding:8px;margin:5px;border-radius:8px;border:none;outline:none;background:#111;color:#00ffff;border:1px solid #00ffff;}
+.hidden{display:none;}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>🚀 Life Game 5.0 Space Ultimate</h1>
+
+<div id="menu">
+<button onclick="newGame()">🆕 بدء لعبة جديدة</button>
+<button onclick="resumeGame()">▶️ استكمال اللعبة</button>
+</div>
+
+<div id="game" class="hidden">
+<h2 id="countdown"></h2>
+💰 النقاط: <span id="points">0</span> | 🏆 المستوى: <span id="level">1</span>
+<br><br>
+<button onclick="manualSave()">💾 حفظ</button>
+<button onclick="manualLoad()">📂 تحميل</button>
+
+<hr>
+<h2>📊 الإحصائيات</h2>
+<div class="card">💪 القوة<div class="progress"><div id="strengthBar" class="bar"></div></div><span id="strengthText"></span></div>
+<div class="card">🫁 اللياقة<div class="progress"><div id="fitnessBar" class="bar"></div></div><span id="fitnessText"></span></div>
+<div class="card">⚡ الطاقة<div class="progress"><div id="energyBar" class="bar"></div></div><span id="energyText"></span></div>
+
+<hr>
+<h2>💧 ماء (14 كوب +200)</h2><div id="water"></div>
+<h2>🏋️‍♂️ تمارين الجسم (+200)</h2><div id="body"></div>
+<h2>😬 تمارين الوجه (+50)</h2><div id="face"></div>
+
+<h2>🕌 الصلاة</h2>
+<div class="card">
+<p id="prayerFardText">الفروض: 0 / 5</p>
+<button onclick="incFard()">➕</button>
+<button onclick="decFard()">➖</button>
+</div>
+<div class="card">
+<p id="prayerSunnahText">السنن: 0 / 5</p>
+<button onclick="incSunnah()">➕</button>
+<button onclick="decSunnah()">➖</button>
+</div>
+
+<h2>📖 قرآن (20 ×20)</h2>
+<div class="card">
+<p id="quranText">0 / 20</p>
+<button onclick="incQuran()">➕</button>
+<button onclick="decQuran()">➖</button>
+</div>
+
+<h2>🪥 تفريش الأسنان (مرتين ×50)</h2>
+<div class="card">
+<p id="brushText">0 / 2</p>
+<button onclick="incBrush()">➕</button>
+<button onclick="decBrush()">➖</button>
+</div>
+
+<h2>📚 دراسة (6 ×300)</h2>
+<div class="card">
+<p id="studyText">0 / 6</p>
+<button onclick="incStudy()">➕</button>
+<button onclick="decStudy()">➖</button>
+</div>
+
+<hr>
+<h2>🛒 المتجر</h2><div id="store"></div>
+<input id="itemName" placeholder="اسم عنصر">
+<input id="itemCost" type="number" placeholder="السعر">
+<button onclick="addItem()">إضافة</button>
+
+<h2>🎒 الإنفنتوري</h2><div id="inventory"></div>
+
+<h2>👤 شخصية (% رؤية)</h2>
+<div class="card">
+<p id="characterText">0%</p>
+<input type="number" id="characterInput" min="0" max="100">
+<button onclick="setCharacter()">تحديث</button>
+</div>
+
+<h2>📅 تحدي</h2>
+<div class="card">
+<label>بداية: <input type="date" id="challengeStart"></label>
+<label>نهاية: <input type="date" id="challengeEnd"></label>
+<p id="challengeInfo"></p>
+<button onclick="updateChallenge()">حفظ</button>
+</div>
+
+</div>
+</div>
+
+<script>
+// ===== صوتيات =====
+const clickSound=new Audio("https://assets.mixkit.co/active_storage/sfx/2571/2571-preview.mp3");
+const successSound=new Audio("https://assets.mixkit.co/active_storage/sfx/1435/1435-preview.mp3");
+function playClick(){clickSound.currentTime=0;clickSound.play();}
+function playSuccess(){successSound.currentTime=0;successSound.play();}
+document.addEventListener("click",e=>{if(e.target.tagName==="BUTTON")playClick();});
+
+// ===== النظام =====
+let points,level,strength,fitness,energy;
+let prayerFard,prayerSunnah,quran,study,brush;
+let store,inventory;
+let character;
+
+function resetValues(){
+points=0;level=1;
+strength=5;fitness=5;energy=5;
+prayerFard=0;prayerSunnah=0;quran=0;study=0;brush=0;
+store=[{name:"🎮 ساعة لعب",cost:50},{name:"🍫 شوكولاتة",cost:40}];
+inventory={};
+character=0;
+}
+
+function save(){localStorage.setItem("lifeGameSave",JSON.stringify({points,level,strength,fitness,energy,prayerFard,prayerSunnah,quran,study,brush,store,inventory,character}));}
+function load(){
+let data=JSON.parse(localStorage.getItem("lifeGameSave"));
+if(data){
+points=data.points;level=data.level;
+strength=data.strength;fitness=data.fitness;energy=data.energy;
+prayerFard=data.prayerFard;prayerSunnah=data.prayerSunnah;quran=data.quran;
+study=data.study;brush=data.brush;
+store=data.store;inventory=data.inventory;
+character=data.character;
+}
+}
+
+function manualSave(){save();alert("✅ تم الحفظ");}
+function manualLoad(){if(confirm("تحميل آخر حفظ؟")){load();updateUI();}}
+
+function newGame(){resetValues();save();document.getElementById("menu").classList.add("hidden");document.getElementById("game").classList.remove("hidden");init();}
+function resumeGame(){resetValues();load();document.getElementById("menu").classList.add("hidden");document.getElementById("game").classList.remove("hidden");init();}
+
+function startGame(){init();}
+
+// ===== التوقيت =====
+function countdown(){
+let now=new Date();
+let end=new Date();end.setHours(24,0,0,0);
+let diff=end-now;
+document.getElementById("countdown").innerText=
+"⏳ "+Math.floor(diff/1000/60/60)+"س "+Math.floor(diff/1000/60%60)+"د "+Math.floor(diff/1000%60)+"ث";
+}
+
+// ===== العدادات =====
+function createCounter(name,goal,reward,type,section){
+let current=0;
+let div=document.createElement("div");
+div.className="card";
+div.innerHTML=`<h3>${name} +${reward}</h3><div class="progress"><div class="bar"></div></div><p>0 / ${goal}</p><button>➕</button><button>➖</button>`;
+document.getElementById(section).appendChild(div);
+let bar=div.querySelector(".bar");
+let text=div.querySelector("p");
+div.querySelectorAll("button")[0].onclick=function(){if(current<goal){current++;update();}if(current==goal){points+=reward;increaseStats(type);playSuccess();checkLevel();}}
+div.querySelectorAll("button")[1].onclick=function(){if(current>0){current--;update();}}
+function update(){text.innerText=current+" / "+goal;bar.style.width=(current/goal*100)+"%";updateUI();}
+}
+
+// ===== الوظائف =====
+function increaseStats(type){if(type=="push"){strength=Math.min(strength+2,100);}if(type=="squat"){strength=Math.min(strength+1.5,100);fitness=Math.min(fitness+2,100);}if(type=="plank"){strength=Math.min(strength+1,100);fitness=Math.min(fitness+1.5,100);}if(type=="run"){fitness=Math.min(fitness+3,100);}if(type=="water"){energy=Math.min(energy+2,100);}if(type=="face"){energy=Math.min(energy+0.5,100);}}
+
+function incFard(){if(prayerFard<5){prayerFard++;points+=50;updateUI();}}
+function decFard(){if(prayerFard>0){prayerFard--;points-=50;updateUI();}}
+function incSunnah(){if(prayerSunnah<5){prayerSunnah++;points+=50;updateUI();}}
+function decSunnah(){if(prayerSunnah>0){prayerSunnah--;points-=50;updateUI();}}
+function incQuran(){if(quran<20){quran++;points+=20;updateUI();}}
+function decQuran(){if(quran>0){quran--;points-=20;updateUI();}}
+function incBrush(){if(brush<2){brush++;points+=50;updateUI();}}
+function decBrush(){if(brush>0){brush--;points-=50;updateUI();}}
+function incStudy(){if(study<6){study++;points+=300;updateUI();}}
+function decStudy(){if(study>0){study--;points-=300;updateUI();}}
+
+function checkLevel(){let done=true; if(done){level++;alert("🎉 ارتقيت للمستوى "+level);} updateUI();}
+
+function updateUI(){
+document.getElementById("points").innerText=points;
+document.getElementById("level").innerText=level;
+document.getElementById("prayerFardText").innerText="الفروض: "+prayerFard+" / 5";
+document.getElementById("prayerSunnahText").innerText="السنن: "+prayerSunnah+" / 5";
+document.getElementById("quranText").innerText=quran+" / 20";
+document.getElementById("studyText").innerText=study+" / 6";
+document.getElementById("brushText").innerText=brush+" / 2";
+document.getElementById("strengthBar").style.width=strength+"%";
+document.getElementById("fitnessBar").style.width=fitness+"%";
+document.getElementById("energyBar").style.width=energy+"%";
+document.getElementById("strengthText").innerText=Math.floor(strength)+"/100";
+document.getElementById("fitnessText").innerText=Math.floor(fitness)+"/100";
+document.getElementById("energyText").innerText=Math.floor(energy)+"/100";
+document.getElementById("characterText").innerText=character+"%";
+save();
+}
+
+// ===== المتجر والانفنتوري =====
+function renderStore(){
+let s=document.getElementById("store");s.innerHTML="";
+store.forEach((item,i)=>{let div=document.createElement("div");div.className="card";div.innerHTML=`${item.name} - ${item.cost} <button onclick="buy(${i})">شراء</button> <button onclick="delItem(${i})">حذف</button>`;s.appendChild(div);});
+}
+function buy(i){if(points>=store[i].cost){points-=store[i].cost;inventory[store[i].name]=(inventory[store[i].name]||0)+1;updateUI();renderInventory();}else alert("❌ نقاط غير كافية");}
+function delItem(i){store.splice(i,1);renderStore();save();}
+function addItem(){let n=document.getElementById("itemName").value;let c=parseInt(document.getElementById("itemCost").value);if(!n||!c)return;store.push({name:n,cost:c});renderStore();save();}
+function renderInventory(){let inv=document.getElementById("inventory");inv.innerHTML="";for(let item in inventory){let div=document.createElement("div");div.className="card";div.innerHTML=`${item} x${inventory[item]} <button onclick="useItem('${item}')">استخدام</button>`;inv.appendChild(div);}}
+function useItem(name){inventory[name]--;if(inventory[name]<=0)delete inventory[name];renderInventory();save();}
+
+// ===== شخصية =====
+function setCharacter(){let val=parseInt(document.getElementById("characterInput").value)||0;character=Math.min(Math.max(val,0),100);updateUI();}
+
+// ===== تحدي تاريخ =====
+function updateChallenge(){
+let start=document.getElementById("challengeStart").value;
+let end=document.getElementById("challengeEnd").value;
+if(!start||!end)return;
+let s=new Date(start),e=new Date(end);
+let today=new Date();
+let total=Math.ceil((e-s)/(1000*60*60*24));
+let left=Math.max(Math.ceil((e-today)/(1000*60*60*24)),0);
+document.getElementById("challengeInfo").innerText="⏳ "+left+" أيام متبقية من "+total+" يوم";
+save();
+}
+
+// ===== بداية =====
+setInterval(countdown,1000);
+</script>
+</body>
+</html>
